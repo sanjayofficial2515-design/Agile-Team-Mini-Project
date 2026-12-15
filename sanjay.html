@@ -1,1 +1,503 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON MATCH | Memory Game</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #080914;
+  --panel: rgba(24, 27, 48, .8);
+  --cyan: #00f5ff;
+  --pink: #ff38c7;
+  --purple: #8855ff;
+  --text: #f4f5ff;
+  --muted: #9295b3;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 15% 10%, #23205a 0%, transparent 40%),
+    radial-gradient(ellipse at 85% 80%, #351044 0%, transparent 38%),
+    var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size: 45px 45px;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, black, transparent);
+}
+
+.container {
+  width: min(1050px, 92%);
+  margin: auto;
+  padding: 35px 0 50px;
+  position: relative;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 65px;
+}
+
+.logo {
+  font: 800 22px 'Orbitron', sans-serif;
+  letter-spacing: 2px;
+  color: white;
+}
+
+.logo span { color: var(--cyan); }
+
+.status {
+  border: 1px solid rgba(0,245,255,.3);
+  padding: 9px 15px;
+  border-radius: 30px;
+  color: var(--cyan);
+  font-size: 11px;
+  letter-spacing: 2px;
+  background: rgba(0,245,255,.06);
+}
+
+.hero { text-align: center; margin-bottom: 35px; }
+
+.tag {
+  color: var(--cyan);
+  font-size: 11px;
+  letter-spacing: 4px;
+  font-weight: 700;
+  margin-bottom: 15px;
+}
+
+h1 {
+  font: 800 clamp(36px, 7vw, 65px) 'Orbitron', sans-serif;
+  letter-spacing: -2px;
+  background: linear-gradient(90deg, #fff, #a7aaff, var(--cyan));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 25px rgba(0,245,255,.15));
+}
+
+.subtitle {
+  color: var(--muted);
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin: 35px 0 25px;
+}
+
+.stat {
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 17px;
+  background: var(--panel);
+  backdrop-filter: blur(15px);
+  text-align: center;
+}
+
+.stat p {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.stat h2 {
+  font: 700 25px 'Orbitron', sans-serif;
+  color: var(--cyan);
+}
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+  flex-wrap: wrap;
+}
+
+select, button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+select {
+  background: #171a30;
+  color: white;
+  border: 1px solid #373a5d;
+  padding: 12px 15px;
+  border-radius: 10px;
+  outline: none;
+}
+
+button {
+  border: none;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-weight: 700;
+  transition: .25s;
+}
+
+.restart {
+  color: #090b19;
+  background: linear-gradient(90deg, var(--cyan), #8d9aff);
+}
+
+button:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.15);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+  perspective: 1000px;
+}
+
+.card {
+  aspect-ratio: 1;
+  cursor: pointer;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform .55s cubic-bezier(.2,.7,.2,1);
+}
+
+.card.flipped, .card.matched {
+  transform: rotateY(180deg);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 17px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.front {
+  background: linear-gradient(145deg, #202342, #111329);
+  border: 1px solid rgba(0,245,255,.22);
+  box-shadow: 0 5px 20px #0005;
+}
+
+.front::after {
+  content: "✦";
+  font: 35px 'Orbitron';
+  color: var(--cyan);
+  text-shadow: 0 0 18px var(--cyan);
+}
+
+.back {
+  transform: rotateY(180deg);
+  background: linear-gradient(145deg, #262044, #17283c);
+  border: 1px solid var(--cyan);
+  font-size: clamp(25px, 5vw, 43px);
+  box-shadow: 0 0 25px rgba(0,245,255,.2);
+}
+
+.matched .back {
+  border-color: #44ffb1;
+  background: linear-gradient(145deg, #123a39, #17283c);
+  box-shadow: 0 0 25px #44ffb155;
+}
+
+.card:not(.flipped):not(.matched):hover {
+  transform: translateY(-5px);
+}
+
+.footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 35px;
+  letter-spacing: 1px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: rgba(5,6,18,.85);
+  backdrop-filter: blur(12px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.overlay.show { display: flex; }
+
+.modal {
+  width: min(400px, 100%);
+  text-align: center;
+  padding: 40px 25px;
+  background: #171a30;
+  border: 1px solid var(--cyan);
+  border-radius: 25px;
+  box-shadow: 0 0 70px #00f5ff22;
+  animation: pop .4s ease;
+}
+
+@keyframes pop {
+  from { transform: scale(.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.trophy { font-size: 65px; margin-bottom: 15px; }
+
+.modal h2 {
+  font: 700 25px 'Orbitron';
+  color: var(--cyan);
+  margin-bottom: 12px;
+}
+
+.modal p { color: var(--muted); margin-bottom: 25px; }
+
+@media(max-width:600px) {
+  .container { padding-top: 22px; }
+  header { margin-bottom: 45px; }
+  .dashboard { gap: 8px; }
+  .stat { padding: 15px 5px; }
+  .stat h2 { font-size: 19px; }
+  .grid { gap: 9px; }
+  .face { border-radius: 12px; }
+  .controls { align-items: stretch; }
+  select, .restart { flex: 1; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+  <div class="logo">NEON<span>.</span>MATCH</div>
+  <div class="status">● SYSTEM ONLINE</div>
+</header>
+
+<section class="hero">
+  <p class="tag">THE ULTIMATE MEMORY CHALLENGE</p>
+  <h1>NEON MATCH</h1>
+  <p class="subtitle">Find the matching pairs. Train your brain. Beat your best.</p>
+</section>
+
+<section class="dashboard">
+  <div class="stat">
+    <p>TIME</p>
+    <h2 id="time">00:00</h2>
+  </div>
+  <div class="stat">
+    <p>MOVES</p>
+    <h2 id="moves">0</h2>
+  </div>
+  <div class="stat">
+    <p>BEST SCORE</p>
+    <h2 id="best">--</h2>
+  </div>
+</section>
+
+<div class="controls">
+  <select id="difficulty" aria-label="Difficulty">
+    <option value="8">Easy · 8 pairs</option>
+    <option value="12">Medium · 12 pairs</option>
+    <option value="16">Hard · 16 pairs</option>
+  </select>
+  <button class="restart" onclick="startGame()">↻ NEW GAME</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="footer">
+  DESIGNED FOR THE FUTURE · POWERED BY YOUR BRAIN
+</div>
+
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="trophy">🏆</div>
+    <h2>MISSION COMPLETE!</h2>
+    <p id="result">Amazing work!</p>
+    <button class="restart" onclick="startGame()">PLAY AGAIN ↗</button>
+  </div>
+</div>
+
+<script>
+const emojis = [
+  '🚀','👾','🎮','💎','⚡','🌙','🔥','🪐',
+  '🎯','🦄','🤖','👑','🌈','🧿','💫','🎲'
+];
+
+const grid = document.getElementById('grid');
+const timeDisplay = document.getElementById('time');
+const movesDisplay = document.getElementById('moves');
+const bestDisplay = document.getElementById('best');
+const overlay = document.getElementById('overlay');
+
+let firstCard = null;
+let secondCard = null;
+let lock = false;
+let moves = 0;
+let seconds = 0;
+let matches = 0;
+let timer = null;
+let started = false;
+let bestTime = 0;
+
+function shuffle(array) {
+  return array.sort(() => Math.random() - 0.5);
+}
+
+function updateBest() {
+  bestTime = Number(localStorage.getItem('neonBest') || 0);
+  bestDisplay.textContent = bestTime ? bestTime + 's' : '--';
+}
+
+function startGame() {
+  clearInterval(timer);
+  overlay.classList.remove('show');
+
+  firstCard = null;
+  secondCard = null;
+  lock = false;
+  moves = 0;
+  seconds = 0;
+  matches = 0;
+  started = false;
+
+  movesDisplay.textContent = '0';
+  timeDisplay.textContent = '00:00';
+
+  const pairs = Number(document.getElementById('difficulty').value);
+  const cards = shuffle([...emojis.slice(0,pairs), ...emojis.slice(0,pairs)]);
+
+  grid.innerHTML = '';
+
+  grid.style.gridTemplateColumns =
+    pairs === 16 ? 'repeat(4, 1fr)' :
+    pairs === 12 ? 'repeat(4, 1fr)' :
+    'repeat(4, 1fr)';
+
+  cards.forEach((emoji) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.emoji = emoji;
+    card.innerHTML = `
+      <div class="face front"></div>
+      <div class="face back">${emoji}</div>
+    `;
+
+    card.addEventListener('click', () => flipCard(card));
+    grid.appendChild(card);
+  });
+
+  updateBest();
+}
+
+function startTimer() {
+  if (started) return;
+  started = true;
+
+  timer = setInterval(() => {
+    seconds++;
+    const min = String(Math.floor(seconds / 60)).padStart(2,'0');
+    const sec = String(seconds % 60).padStart(2,'0');
+    timeDisplay.textContent = `${min}:${sec}`;
+  }, 1000);
+}
+
+function flipCard(card) {
+  if (lock || card.classList.contains('flipped') ||
+      card.classList.contains('matched')) return;
+
+  startTimer();
+
+  card.classList.add('flipped');
+
+  if (!firstCard) {
+    firstCard = card;
+    return;
+  }
+
+  secondCard = card;
+  moves++;
+  movesDisplay.textContent = moves;
+  lock = true;
+
+  if (firstCard.dataset.emoji === secondCard.dataset.emoji) {
+    firstCard.classList.add('matched');
+    secondCard.classList.add('matched');
+
+    matches++;
+    resetTurn();
+
+    if (matches === Number(document.getElementById('difficulty').value)) {
+      setTimeout(finishGame, 600);
+    }
+  } else {
+    setTimeout(() => {
+      firstCard.classList.remove('flipped');
+      secondCard.classList.remove('flipped');
+      resetTurn();
+    }, 850);
+  }
+}
+
+function resetTurn() {
+  firstCard = null;
+  secondCard = null;
+  lock = false;
+}
+
+function finishGame() {
+  clearInterval(timer);
+
+  if (!bestTime || seconds < bestTime) {
+    bestTime = seconds;
+    localStorage.setItem('neonBest', seconds);
+    updateBest();
+  }
+
+  document.getElementById('result').textContent =
+    `You completed the game in ${seconds} seconds with ${moves} moves.`;
+
+  overlay.classList.add('show');
+}
+
+document.getElementById('difficulty')
+  .addEventListener('change', startGame);
+
+startGame();
+</script>
+
+</body>
+</html>
+
